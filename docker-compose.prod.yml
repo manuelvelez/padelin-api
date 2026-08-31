@@ -1,0 +1,27 @@
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: padel
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: padel_db
+    volumes:
+      - padel_db_data:/var/lib/postgresql/data
+    # Sin "ports": Postgres NO se expone a internet, solo accesible
+    # desde el servicio "api" a través de la red interna de docker compose.
+
+  api:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      - db
+    environment:
+      DATABASE_URL: postgresql+psycopg2://padel:${POSTGRES_PASSWORD}@db:5432/padel_db
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY}
+    ports:
+      - "80:8000"   # IP pública directa por ahora; cuando haya dominio, esto pasa detrás de Caddy/nginx con TLS
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000
+
+volumes:
+  padel_db_data:
